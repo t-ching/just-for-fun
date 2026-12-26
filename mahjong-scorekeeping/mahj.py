@@ -1,7 +1,7 @@
 import flet as ft
 
 def main(page: ft.Page):
-    page.title = "Mahjong Scorekeeping"
+    page.title = "Mahjong Scorekeeping by TC"
     page.vertical_alignment = ft.MainAxisAlignment.START
     page.horizontal_alignment = ft.CrossAxisAlignment.CENTER
     page.scroll = ft.ScrollMode.AUTO
@@ -16,6 +16,7 @@ def main(page: ft.Page):
     level_name_inputs = {}
     level_score_inputs = {}
     level_double_displays = {}
+    level_halfcheck = {}
     round_history_data = []
     # level_rows = {}
 
@@ -33,7 +34,12 @@ def main(page: ft.Page):
         try:
             current_value = int(level_score_inputs[1].value)
             for i in range(2, 10):
-                level_score_inputs[i].value = str(int(level_score_inputs[i-1].value) * 2)
+                half_fann = 1.5 if level_halfcheck[i].value else 2
+                if level_halfcheck[i-1].value:
+                    level_score_inputs[i].value = str(int(int(level_score_inputs[i-2].value) * half_fann))
+                else:
+                    level_score_inputs[i].value = str(int(int(level_score_inputs[i-1].value) * half_fann))
+
         except ValueError:
             pass
 
@@ -56,7 +62,6 @@ def main(page: ft.Page):
 
     level_rows_list = []
     for i, fann in enumerate(levels, start=1):
-        # chk_box = ft.Checkbox(value=True, on_change=toggle_level_active)
         chk_box = ft.Checkbox(value=True, width=40)
         name_field = ft.TextField(value=f"{fann} 番", width=80, dense=True)
         score_field = ft.TextField(
@@ -75,13 +80,22 @@ def main(page: ft.Page):
             bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST, color=ft.Colors.OUTLINE
         )
 
+        half_check = ft.Checkbox(
+            value=False,
+            on_change=update_all_calculated_fields,
+            width=40,
+            disabled=(i == 1)
+        )
+
         level_checkboxes[i] = chk_box
         level_name_inputs[i] = name_field
         level_score_inputs[i] = score_field
         level_double_displays[i] = double_field
+        level_halfcheck[i] = half_check
+
 
         row_instance = ft.Row([
-            chk_box, name_field, ft.Text(":"), score_field, double_field
+            chk_box, name_field, ft.Text(":"), score_field, double_field, half_check
         ], alignment=ft.MainAxisAlignment.CENTER)
 
         # level_rows[i] = row_instance
@@ -189,7 +203,7 @@ def main(page: ft.Page):
         update_score_display()
 
         page.add(
-            ft.Row([ft.Button("← Back to Setup and RESET ALL", on_click=show_setup_screen,
+            ft.Row([ft.Button("← Back to Setup and RESET SCORES", on_click=show_setup_screen,
                               bgcolor=ft.Colors.RED, color=ft.Colors.WHITE)
                               # bgcolor=ft.Colors.SURFACE_CONTAINER_HIGHEST, color=ft.Colors.ON_SURFACE)
                     ], alignment = ft.MainAxisAlignment.CENTER),
@@ -253,12 +267,12 @@ def main(page: ft.Page):
                     score_changes[winner] = base_points * 3
                 else:
                     score_changes[player] = -base_points
-            history_text = f"Round {current_round}: {winner} won | 自摸 {level_name}. Everyone paid {base_points} pts."
+            history_text = f"Round {current_round}: {winner} won via 自摸 ({level_name}). Everyone paid {base_points} pts."
         else:
             target_loser = method
             score_changes[winner] = double_points
             score_changes[target_loser] = -double_points
-            history_text = f"Round {current_round}: {winner} won | {target_loser} 出銃 {level_name}. {target_loser} paid {double_points} pts."
+            history_text = f"Round {current_round}: {winner} won via ({level_name}). {target_loser} paid {double_points} pts."
 
         for player, change in score_changes.items():
             player_scores[player] += change
@@ -320,11 +334,12 @@ def main(page: ft.Page):
             ft.Row([txt_p1, txt_p2, txt_p3, txt_p4], alignment=ft.MainAxisAlignment.CENTER, spacing=10),
             ft.Divider(),
             ft.Row([
-                ft.Text("", width=40),
+                ft.Text("", width=60),
                 ft.Text("\u00A0\u00A0\u00A0Config", width=80, size=14, weight=ft.FontWeight.BOLD),
                 ft.Text(":"),
                 ft.Text("\u00A0\u00A0\u00A0自摸每人", width=80, size=14, weight=ft.FontWeight.BOLD),
-                ft.Text("\u00A0\u00A0\u00A0全銃", width=80, size=14, weight=ft.FontWeight.BOLD),
+                ft.Text("\u00A0\u00A0\u00A0全銃", width=75, size=14, weight=ft.FontWeight.BOLD),
+                ft.Text("\u00A0\u00A0\u00A0半番", width=65, size=14, weight=ft.FontWeight.BOLD),
             ], alignment=ft.MainAxisAlignment.CENTER),
             ft.Column(level_rows_list, spacing=5, horizontal_alignment=ft.CrossAxisAlignment.CENTER),
             ft.Text("Only uncheck top/bottom boxes.", color=ft.Colors.OUTLINE, width=330),
@@ -338,5 +353,5 @@ def main(page: ft.Page):
     # Call the setup screen initially to display it when the app starts
     show_setup_screen()
 
-# if __name__ == "__main__":
-#     ft.run(main)
+if __name__ == "__main__":
+    ft.run(main)
